@@ -55,6 +55,7 @@ section{padding:56px 0}
 .price-card{display:flex;flex-direction:column}
 .price-card .price{font-size:24px;font-weight:800;color:var(--navy);margin:8px 0}
 .price-card ul{padding-left:18px;color:var(--muted);font-size:14.5px;flex:1}
+.price-card .badge{align-self:flex-start}
 .price-card.featured{border:2px solid var(--teal);box-shadow:0 10px 30px rgba(32,187,176,.15)}
 
 /* forms */
@@ -121,4 +122,30 @@ footer b{color:#fff}
   .detail dl{grid-template-columns:1fr}
   .nav-links a{padding:6px 8px;font-size:13.5px}
   table{display:block;overflow-x:auto}
+}
+
+/* MVP v2: langkah selanjutnya, QR code, penjelasan hasil cek */
+.steps{display:grid;gap:14px}
+.step{display:flex;gap:14px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:12px;background:#FBFCFE}
+.step .step-no{flex:0 0 36px}
+.step > div > b{display:block;color:var(--navy);margin-bottom:2px}
+.step p{margin:0 0 8px;color:var(--muted);font-size:14.5px}
+.qr-box{display:flex;gap:16px;align-items:center;margin-top:16px;padding:14px;border:1px dashed #b9c7d8;border-radius:12px}
+.qr-box img{width:132px;height:132px;display:block}
+.reason-list{margin:0;padding-left:20px;color:var(--ink);font-size:14.5px}
+.reason-list li{margin-bottom:6px}
+
+/* ---------- v3: soft launch (paket & admin) ---------- */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.notice{display:flex;gap:16px;align-items:center;justify-content:space-between;background:#FFF8E6;border-color:#F2D38A;margin-bottom:18px}
+.notice b{color:#8a5d06}.notice p{margin:4px 0 0}
+.search{display:flex;gap:8px;align-items:center}
+.search input{width:220px;padding:8px 10px}
+.act-form{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.act-form select,.act-form input{width:auto;padding:7px 8px;font-size:13.5px}
+.act-form input{width:150px}
+@media (max-width:800px){
+  .grid-2{grid-template-columns:1fr}
+  .notice{flex-direction:column;align-items:flex-start}
+  .search input{width:100%}
 }

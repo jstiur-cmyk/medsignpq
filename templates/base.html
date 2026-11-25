@@ -19,10 +19,11 @@
       {% if user %}
         <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint=='dashboard' }}">Dashboard</a>
         <a href="{{ url_for('sign') }}" class="{{ 'active' if request.endpoint in ('sign','sign_result') }}">Tandatangani</a>
+        {% if is_admin %}<a href="{{ url_for('admin') }}" class="{{ 'active' if request.endpoint=='admin' }}">Admin</a>{% endif %}
         <a href="{{ url_for('logout') }}">Keluar</a>
       {% else %}
         <a href="{{ url_for('login') }}" class="{{ 'active' if request.endpoint=='login' }}">Masuk</a>
-        <a href="{{ url_for('register') }}" class="btn btn-teal btn-sm" style="color:#fff">Daftar Gratis</a>
+        <a href="{{ url_for('register') }}" class="btn btn-teal btn-sm" style="color:#fff">Coba Gratis</a>
       {% endif %}
     </div>
   </div>

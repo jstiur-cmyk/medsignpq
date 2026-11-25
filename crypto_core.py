@@ -50,7 +50,7 @@ def public_to_pem(public_key) -> str:
 
 
 def encrypt_private(private_key, fernet: Fernet) -> str:
-    """Kunci privat disimpan dalam keadaan terenkripsi (Fernet)."""
+    """Kunci privat disimpan dalam keadaan terenkripsi (Fernet / AES-128-CBC + HMAC)."""
     return fernet.encrypt(private_to_pem(private_key)).decode()
 
 
@@ -86,7 +86,7 @@ def _canonical(payload: dict) -> bytes:
 
 
 # ---------------------------------------------------------------- tanda tangan
-def sign_image(img: Image.Image, payload: dict, ec_private, ml_private):
+def sign_image(img: Image.Image, payload: dict, ec_private, ml_private) -> tuple[bytes, dict]:
     """Menandatangani citra dan mengembalikan (bytes PNG bertanda tangan, metadata)."""
     payload = dict(payload, v=FORMAT_VERSION, image_hash=image_hash(img))
     message = _canonical(payload)

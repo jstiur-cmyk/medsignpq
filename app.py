@@ -1,14 +1,17 @@
 """
 app.py
-Aplikasi web MedSign PQ (MVP versi 1).
+Aplikasi web MedSign PQ (MVP versi 3 - soft launch).
 Jalankan:  python app.py   lalu buka http://127.0.0.1:5000
 """
+import base64
+import io
 import os
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
 from functools import wraps
 from pathlib import Path
+from urllib.parse import quote
 
 from cryptography.fernet import Fernet
 from flask import (Flask, abort, flash, g, redirect, render_template, request,
@@ -18,18 +21,44 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import crypto_core as cc
 
+try:  # untuk QR code tautan cek (pip install "qrcode[pil]")
+    import qrcode
+except ImportError:  # kalau belum terinstal, halaman tetap jalan tanpa QR code
+    qrcode = None
+
 BASE_DIR = Path(__file__).resolve().parent
 INSTANCE = Path(os.environ.get("MEDSIGN_INSTANCE", BASE_DIR / "instance"))
 SIGNED_DIR = INSTANCE / "signed"
 DB_PATH = INSTANCE / "medsignpq.db"
 ALLOWED_EXT = {"png", "jpg", "jpeg"}
 
+# kuota_per: "masa" = kuota berlaku untuk seluruh masa aktif paket, "bulan" = kuota direset tiap bulan
 PLANS = {
-    "uji_coba": {"nama": "Uji Coba", "kuota": 300, "harga": "Gratis", "durasi_hari": 90},
-    "klinik": {"nama": "Klinik", "kuota": 500, "harga": "Rp350.000/bulan", "durasi_hari": 30},
-    "rumah_sakit": {"nama": "Rumah Sakit", "kuota": 2000, "harga": "Rp750.000/bulan", "durasi_hari": 30},
+    "coba_gratis": {"nama": "Coba Gratis", "kuota": 5, "harga": "Gratis", "harga_rp": 0,
+                    "durasi_hari": 7, "kuota_per": "masa"},
+    "starter": {"nama": "Starter", "kuota": 30, "harga": "Rp25.000", "harga_rp": 25000,
+                "durasi_hari": 30, "kuota_per": "masa"},
+    "uji_coba": {"nama": "Mitra Uji Coba", "kuota": 300, "harga": "Gratis", "harga_rp": 0,
+                 "durasi_hari": 90, "kuota_per": "bulan"},
+    "klinik": {"nama": "Klinik", "kuota": 500, "harga": "Rp350.000/bulan", "harga_rp": 350000,
+               "durasi_hari": 30, "kuota_per": "bulan"},
+    "rumah_sakit": {"nama": "Rumah Sakit", "kuota": 2000, "harga": "Rp750.000/bulan", "harga_rp": 750000,
+                    "durasi_hari": 30, "kuota_per": "bulan"},
 }
-ORG_TYPES = ["Rumah Sakit", "Klinik Radiologi", "Laboratorium Radiologi", "Lainnya"]
+PAKET_AWAL = "coba_gratis"  # paket otomatis saat akun baru dibuat
+ORG_TYPES = ["Rumah Sakit", "Klinik Radiologi", "Laboratorium Radiologi",
+             "Perorangan (tenaga/mahasiswa kesehatan)", "Lainnya"]
+METODE_BAYAR = ["QRIS", "DANA", "GoPay", "OVO", "ShopeePay", "Transfer bank", "Tunai", "Gratis (mitra)"]
+
+# ---------------------------------------------------------------- PENGATURAN PENJUALAN
+# Ganti 3 nilai di bawah ini (atau isi lewat environment variable saat hosting).
+# NOMOR_WA     : nomor WhatsApp tim untuk pemesanan, format 62xxxxxxxxxx (tanpa + dan tanpa 0 di depan)
+# LINK_FORM    : link Google Form pemesanan. Kalau diisi, tombol "Beli Paket" membuka form ini.
+# ADMIN_EMAILS : email akun yang boleh membuka halaman Admin (pisahkan dengan koma)
+NOMOR_WA = os.environ.get("NOMOR_WA", "6281234567890")
+LINK_FORM = os.environ.get("LINK_FORM", "")
+ADMIN_EMAILS = {e.strip().lower() for e in
+                os.environ.get("ADMIN_EMAILS", "jstiur@gmail.com,admin@medsignpq.id").split(",") if e.strip()}
 
 app = Flask(__name__, instance_path=str(INSTANCE))
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # 20 MB
@@ -76,6 +105,16 @@ CREATE TABLE IF NOT EXISTS signatures (
     signed_at TEXT NOT NULL,
     file_path TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS activations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    plan TEXT NOT NULL,
+    harga_rp INTEGER NOT NULL,
+    metode TEXT,
+    catatan TEXT,
+    admin_email TEXT,
+    activated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS verifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     signature_id TEXT,
@@ -117,6 +156,31 @@ def format_tanggal(value):
     return f"{dt.day} {bulan[dt.month - 1]} {dt.year}, {dt:%H:%M} WIB"
 
 
+@app.template_filter("rupiah")
+def format_rupiah(value):
+    return "Rp" + f"{int(value or 0):,}".replace(",", ".")
+
+
+def beli_url(plan_key="starter", email=""):
+    """Tautan tombol Beli Paket: ke Google Form kalau ada, kalau tidak ke chat WhatsApp tim."""
+    if LINK_FORM:
+        return LINK_FORM
+    pesan = f"Halo MedSign PQ, saya ingin membeli paket {PLANS[plan_key]['nama']}."
+    if email:
+        pesan += f" Email akun saya: {email}"
+    return f"https://wa.me/{NOMOR_WA}?text=" + quote(pesan)
+
+
+def qr_data_uri(text):
+    """Membuat QR code dari teks (tautan cek) dalam bentuk data URI PNG untuk ditampilkan di HTML."""
+    if qrcode is None:
+        return None
+    img = qrcode.make(text, box_size=8, border=2)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 # ------------------------------------------------------------------ auth
 def current_user():
     uid = session.get("uid")
@@ -125,9 +189,14 @@ def current_user():
     return get_db().execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
 
 
+def is_admin(user):
+    return user is not None and user["email"].lower() in ADMIN_EMAILS
+
+
 @app.context_processor
 def inject_user():
-    return {"user": current_user(), "PLANS": PLANS}
+    user = current_user()
+    return {"user": user, "PLANS": PLANS, "is_admin": is_admin(user), "beli_url": beli_url}
 
 
 def login_required(view):
@@ -140,12 +209,31 @@ def login_required(view):
     return wrapper
 
 
-def quota_used(user_id):
-    month = datetime.now().strftime("%Y-%m")
+def admin_required(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not is_admin(current_user()):
+            abort(404)
+        return view(*args, **kwargs)
+    return wrapper
+
+
+def quota_used(user):
+    """Jumlah citra yang sudah ditandatangani dalam periode kuota paket aktif."""
+    plan = PLANS[user["plan"]]
+    if plan["kuota_per"] == "masa":
+        mulai = datetime.strptime(user["plan_until"], "%Y-%m-%d %H:%M:%S") - timedelta(days=plan["durasi_hari"])
+        mulai = mulai.strftime("%Y-%m-%d %H:%M:%S")
+    else:
+        mulai = datetime.now().strftime("%Y-%m-01 00:00:00")
     row = get_db().execute(
-        "SELECT COUNT(*) AS n FROM signatures WHERE user_id = ? AND substr(signed_at,1,7) = ?",
-        (user_id, month)).fetchone()
+        "SELECT COUNT(*) AS n FROM signatures WHERE user_id = ? AND signed_at >= ?",
+        (user["id"], mulai)).fetchone()
     return row["n"]
+
+
+def plan_expired(user):
+    return now_iso() > user["plan_until"]
 
 
 # ------------------------------------------------------------------ halaman publik
@@ -179,9 +267,9 @@ def register():
 
         errors = []
         if len(org_name) < 3:
-            errors.append("Nama fasyankes minimal 3 karakter.")
+            errors.append("Nama fasyankes/instansi minimal 3 karakter.")
         if org_type not in ORG_TYPES:
-            errors.append("Pilih jenis fasyankes.")
+            errors.append("Pilih jenis fasyankes atau perorangan.")
         if len(pic_name) < 3:
             errors.append("Nama penanggung jawab minimal 3 karakter.")
         if "@" not in email or "." not in email.split("@")[-1]:
@@ -200,7 +288,7 @@ def register():
             return render_template("register.html", form=form, org_types=ORG_TYPES)
 
         ec_priv, ml_priv = cc.generate_keypairs()
-        plan_until = (datetime.now() + timedelta(days=PLANS["uji_coba"]["durasi_hari"])).strftime("%Y-%m-%d %H:%M:%S")
+        plan_until = (datetime.now() + timedelta(days=PLANS[PAKET_AWAL]["durasi_hari"])).strftime("%Y-%m-%d %H:%M:%S")
         cur = db.execute(
             """INSERT INTO users (org_name, org_type, pic_name, email, phone, password_hash,
                ec_public, ml_public, ec_private_enc, ml_private_enc, plan, plan_until, created_at)
@@ -208,11 +296,12 @@ def register():
             (org_name, org_type, pic_name, email, phone, generate_password_hash(password),
              cc.public_to_pem(ec_priv.public_key()), cc.public_to_pem(ml_priv.public_key()),
              cc.encrypt_private(ec_priv, FERNET), cc.encrypt_private(ml_priv, FERNET),
-             "uji_coba", plan_until, now_iso()))
+             PAKET_AWAL, plan_until, now_iso()))
         db.commit()
         session.clear()
         session["uid"] = cur.lastrowid
-        flash("Akun berhasil dibuat. Kunci tanda tangan hibrida fasyankes Anda sudah disiapkan.", "success")
+        flash("Akun berhasil dibuat. Anda mendapat paket Coba Gratis (5 citra, 7 hari). "
+              "Kunci tanda tangan hibrida Anda sudah disiapkan.", "success")
         return redirect(url_for("dashboard"))
     return render_template("register.html", form=form, org_types=ORG_TYPES)
 
@@ -249,9 +338,9 @@ def dashboard():
         """SELECT s.*, (SELECT COUNT(*) FROM verifications v WHERE v.signature_id = s.id) AS n_cek
            FROM signatures s WHERE user_id = ? ORDER BY signed_at DESC""", (user["id"],)).fetchall()
     plan = PLANS[user["plan"]]
-    used = quota_used(user["id"])
+    used = quota_used(user)
     return render_template("dashboard.html", rows=rows, plan=plan, used=used,
-                           remaining=max(plan["kuota"] - used, 0))
+                           remaining=max(plan["kuota"] - used, 0), expired=plan_expired(user))
 
 
 def _allowed(filename):
@@ -263,7 +352,7 @@ def _allowed(filename):
 def sign():
     user = current_user()
     plan = PLANS[user["plan"]]
-    used = quota_used(user["id"])
+    used = quota_used(user)
     if request.method == "POST":
         file = request.files.get("image")
         description = request.form.get("description", "").strip()[:120]
@@ -273,11 +362,11 @@ def sign():
         if not _allowed(file.filename):
             flash("Format file harus PNG atau JPG.", "error")
             return redirect(url_for("sign"))
-        if used >= plan["kuota"]:
-            flash("Kuota paket bulan ini sudah habis. Silakan tingkatkan paket.", "error")
+        if plan_expired(user):
+            flash("Masa aktif paket Anda sudah berakhir. Silakan beli paket untuk melanjutkan.", "error")
             return redirect(url_for("paket"))
-        if datetime.now().strftime("%Y-%m-%d %H:%M:%S") > user["plan_until"]:
-            flash("Masa aktif paket Anda sudah berakhir.", "error")
+        if used >= plan["kuota"]:
+            flash("Kuota paket Anda sudah habis. Silakan beli paket untuk melanjutkan.", "error")
             return redirect(url_for("paket"))
         try:
             img = cc.open_image(file.read())
@@ -330,15 +419,21 @@ def _own_signature(sid):
 @login_required
 def sign_result(sid):
     row = _own_signature(sid)
-    return render_template("sign_result.html", row=row,
-                           check_url=url_for("check_record", sid=sid, _external=True))
+    check_url = url_for("check_record", sid=sid, _external=True)
+    return render_template("sign_result.html", row=row, check_url=check_url, qr=qr_data_uri(check_url))
 
 
 @app.route("/unduh/<sid>")
 @login_required
 def download(sid):
     row = _own_signature(sid)
-    return send_file(row["file_path"], mimetype="image/png", as_attachment=True, download_name=row["filename"])
+    # File dicari di folder instance/signed yang sedang dipakai, bukan dari alamat lama di database,
+    # supaya tetap bisa diunduh walaupun folder proyek dipindah atau di-hosting.
+    path = SIGNED_DIR / f"{sid}.png"
+    if not path.exists():
+        flash("File citra bertanda tangan tidak ditemukan di server. Silakan tandatangani ulang citranya.", "error")
+        return redirect(url_for("dashboard"))
+    return send_file(path, mimetype="image/png", as_attachment=True, download_name=row["filename"])
 
 
 # ------------------------------------------------------------------ verifikasi publik
@@ -367,7 +462,9 @@ def check():
     meta = cc.read_signature(img)
     if meta is None:
         _log_check(None, "tidak_bertanda_tangan")
-        return render_template("check_result.html", status="unsigned", filename=file.filename)
+        ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+        return render_template("check_result.html", status="unsigned", filename=file.filename,
+                               is_jpg=ext in ("jpg", "jpeg"))
 
     payload = meta["payload"]
     db = get_db()
@@ -396,6 +493,60 @@ def check_record(sid):
         """SELECT s.*, u.org_name, u.org_type FROM signatures s JOIN users u ON u.id = s.user_id
            WHERE s.id = ?""", (sid,)).fetchone()
     return render_template("check_record.html", record=record, sid=sid)
+
+
+# ------------------------------------------------------------------ admin (aktivasi paket)
+@app.route("/admin")
+@login_required
+@admin_required
+def admin():
+    db = get_db()
+    q = request.args.get("q", "").strip().lower()
+    sql = "SELECT * FROM users"
+    args = ()
+    if q:
+        sql += " WHERE lower(email) LIKE ? OR lower(org_name) LIKE ? OR lower(pic_name) LIKE ?"
+        args = (f"%{q}%",) * 3
+    users = db.execute(sql + " ORDER BY created_at DESC", args).fetchall()
+    rows = []
+    for u in users:
+        plan = PLANS[u["plan"]]
+        rows.append({"u": u, "plan": plan, "used": quota_used(u), "expired": plan_expired(u)})
+    sales = db.execute(
+        """SELECT a.*, u.org_name, u.pic_name, u.email, u.phone FROM activations a
+           JOIN users u ON u.id = a.user_id ORDER BY a.activated_at DESC""").fetchall()
+    paid = [s for s in sales if s["harga_rp"] > 0]
+    summary = {"pengguna": len(users), "transaksi": len(paid), "total": sum(s["harga_rp"] for s in paid)}
+    return render_template("admin.html", rows=rows, sales=sales, summary=summary, q=q,
+                           metode_list=METODE_BAYAR)
+
+
+@app.route("/admin/aktivasi/<int:uid>", methods=["POST"])
+@login_required
+@admin_required
+def admin_activate(uid):
+    db = get_db()
+    target = db.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+    plan_key = request.form.get("plan", "")
+    metode = request.form.get("metode", "")
+    catatan = request.form.get("catatan", "").strip()[:200]
+    if target is None or plan_key not in PLANS:
+        flash("Pengguna atau paket tidak valid.", "error")
+        return redirect(url_for("admin"))
+    if metode not in METODE_BAYAR:
+        flash("Pilih metode pembayaran.", "error")
+        return redirect(url_for("admin"))
+    plan = PLANS[plan_key]
+    plan_until = (datetime.now() + timedelta(days=plan["durasi_hari"])).strftime("%Y-%m-%d %H:%M:%S")
+    db.execute("UPDATE users SET plan = ?, plan_until = ? WHERE id = ?", (plan_key, plan_until, uid))
+    harga = 0 if metode == "Gratis (mitra)" else plan["harga_rp"]
+    db.execute(
+        """INSERT INTO activations (user_id, plan, harga_rp, metode, catatan, admin_email, activated_at)
+           VALUES (?,?,?,?,?,?,?)""",
+        (uid, plan_key, harga, metode, catatan, current_user()["email"], now_iso()))
+    db.commit()
+    flash(f"Paket {plan['nama']} untuk {target['email']} aktif sampai {format_tanggal(plan_until)}.", "success")
+    return redirect(url_for("admin"))
 
 
 @app.errorhandler(413)

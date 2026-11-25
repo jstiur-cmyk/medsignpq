@@ -3,17 +3,17 @@
 {% block content %}
 <div class="auth-wrap container">
   <form class="form-card" method="post" novalidate>
-    <h1>Daftar Fasyankes</h1>
-    <p class="sub">Gratis uji coba 3 bulan, maksimal 300 citra per bulan.</p>
-    <label for="org_name">Nama fasyankes</label>
-    <input type="text" id="org_name" name="org_name" value="{{ form.get('org_name','') }}" placeholder="Contoh: Klinik Pratama Sehat Laguboti" required>
-    <label for="org_type">Jenis fasyankes</label>
+    <h1>Daftar Akun</h1>
+    <p class="sub">Gratis coba 5 citra selama 7 hari. Setelah itu bisa beli paket Starter Rp25.000.</p>
+    <label for="org_name">Nama fasyankes / instansi</label>
+    <input type="text" id="org_name" name="org_name" value="{{ form.get('org_name','') }}" placeholder="Contoh: Klinik Pratama Sehat Laguboti, atau nama kampus/tempat kerja" required>
+    <label for="org_type">Jenis</label>
     <select id="org_type" name="org_type" required>
       <option value="">-- Pilih --</option>
       {% for t in org_types %}<option {{ 'selected' if form.get('org_type')==t }}>{{ t }}</option>{% endfor %}
     </select>
     <div class="row-2">
-      <div><label for="pic_name">Nama penanggung jawab</label>
+      <div><label for="pic_name">Nama lengkap</label>
         <input type="text" id="pic_name" name="pic_name" value="{{ form.get('pic_name','') }}" required></div>
       <div><label for="phone">No. WhatsApp</label>
         <input type="tel" id="phone" name="phone" value="{{ form.get('phone','') }}" placeholder="08xxxxxxxxxx"></div>
