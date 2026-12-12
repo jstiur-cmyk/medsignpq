@@ -39,14 +39,17 @@
     <div class="card pay-card" id="cara-bayar" style="margin-top:22px">
       <span class="badge warn">Paket Starter · Rp25.000</span>
       <h3 style="margin:8px 0 4px">Cara pembayaran</h3>
-      <p class="hint" style="margin:0 0 12px">Pembayaran dicek manual oleh tim, jadi mohon simpan bukti bayarnya.</p>
-      <div class="pay-methods">{% for m in METODE_BAYAR %}<span class="pay-chip">{{ m }}</span>{% endfor %}</div>
-      {% if INFO_BAYAR %}<div class="pay-dest"><b>Tujuan pembayaran</b><div>{{ INFO_BAYAR }}</div></div>
-      {% else %}<div class="pay-dest"><b>Tujuan pembayaran</b><div>Nomor/QRIS tujuan dikirim tim lewat WhatsApp setelah Anda menekan <b>Beli Paket</b>.</div></div>{% endif %}
+      <p class="hint" style="margin:0 0 12px">Pembayaran lewat tautan pembayaran resmi (Midtrans). Tautan berlaku 24 jam sejak dibuat.</p>
+      <div class="pay-methods">
+        <span class="pay-chip">QRIS (GoPay, ShopeePay)</span>
+        <span class="pay-chip">Virtual Account (BCA, Mandiri, BNI, BRI, Permata)</span>
+        <span class="pay-chip">Kartu kredit/debit</span>
+      </div>
+      <div class="pay-dest"><b>Tautan pembayaran</b><div>Dikirim tim lewat WhatsApp setelah Anda menekan <b>Beli Paket</b>. Order ID dan nominal tertera di halaman pembayaran.</div></div>
       <div class="steps" style="margin-top:14px">
         <div class="step"><div class="step-no">1</div><div><b>Klik Beli Paket</b><p>Chat WhatsApp ke tim terbuka dengan pesan pemesanan yang sudah terisi. Tinggal kirim.</p></div></div>
-        <div class="step"><div class="step-no">2</div><div><b>Bayar sesuai nominal</b><p>Transfer <b>Rp25.000</b> ke tujuan pembayaran di atas, lewat salah satu metode yang tersedia.</p></div></div>
-        <div class="step"><div class="step-no">3</div><div><b>Kirim bukti pembayaran lewat WhatsApp</b><p>Kirim tangkapan layar/foto bukti bayar beserta email akun Anda. Paket aktif setelah tim mengecek (biasanya dalam hitungan jam pada jam kerja).</p>
+        <div class="step"><div class="step-no">2</div><div><b>Buka tautan pembayaran &amp; pilih metode</b><p>Bayar <b>Rp25.000</b> sebelum tautan kedaluwarsa (24 jam), lewat salah satu metode di atas.</p></div></div>
+        <div class="step"><div class="step-no">3</div><div><b>Kirim bukti pembayaran lewat WhatsApp</b><p>Kirim tangkapan layar bukti bayar beserta email akun Anda. Paket aktif setelah tim mengecek.</p>
           <a class="btn btn-teal btn-sm" href="{{ bukti_url('starter', user.email if user else '') }}" target="_blank" rel="noopener">Kirim Bukti Bayar via WhatsApp</a></div></div>
       </div>
     </div>
