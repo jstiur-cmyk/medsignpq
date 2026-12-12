@@ -57,6 +57,9 @@ METODE_BAYAR = ["QRIS", "DANA", "GoPay", "OVO", "ShopeePay", "Transfer bank", "T
 # ADMIN_EMAILS : email akun yang boleh membuka halaman Admin (pisahkan dengan koma)
 NOMOR_WA = os.environ.get("NOMOR_WA", "6281234567890")
 LINK_FORM = os.environ.get("LINK_FORM", "")
+# INFO_BAYAR   : (opsional) tujuan pembayaran yang ditampilkan di halaman Paket, contoh:
+#                "QRIS / DANA / GoPay a.n. Nama Tim - 0812xxxxxxx". Jika kosong, tujuan dikirim tim lewat WhatsApp.
+INFO_BAYAR = os.environ.get("INFO_BAYAR", "")
 ADMIN_EMAILS = {e.strip().lower() for e in
                 os.environ.get("ADMIN_EMAILS", "jstiur@gmail.com,admin@medsignpq.id").split(",") if e.strip()}
 
@@ -171,6 +174,15 @@ def beli_url(plan_key="starter", email=""):
     return f"https://wa.me/{NOMOR_WA}?text=" + quote(pesan)
 
 
+def bukti_url(plan_key="starter", email=""):
+    """Tautan WhatsApp untuk mengirim bukti pembayaran (pesan sudah terisi otomatis)."""
+    pesan = (f"Halo MedSign PQ, saya sudah membayar paket {PLANS[plan_key]['nama']} "
+             f"({PLANS[plan_key]['harga']}). Berikut bukti pembayaran saya.")
+    if email:
+        pesan += f" Email akun: {email}"
+    return f"https://wa.me/{NOMOR_WA}?text=" + quote(pesan)
+
+
 def qr_data_uri(text):
     """Membuat QR code dari teks (tautan cek) dalam bentuk data URI PNG untuk ditampilkan di HTML."""
     if qrcode is None:
@@ -196,7 +208,8 @@ def is_admin(user):
 @app.context_processor
 def inject_user():
     user = current_user()
-    return {"user": user, "PLANS": PLANS, "is_admin": is_admin(user), "beli_url": beli_url}
+    return {"user": user, "PLANS": PLANS, "is_admin": is_admin(user), "beli_url": beli_url,
+            "bukti_url": bukti_url, "INFO_BAYAR": INFO_BAYAR, "METODE_BAYAR": METODE_BAYAR[:-2]}
 
 
 def login_required(view):

@@ -149,3 +149,28 @@ footer b{color:#fff}
   .notice{flex-direction:column;align-items:flex-start}
   .search input{width:100%}
 }
+
+/* ---------- Week 13: iterasi berbasis feedback ---------- */
+/* Perubahan 1: tombol & peringatan lebih jelas, kontras lebih tinggi (WCAG AA) */
+.btn-teal{background:#0B7A72;color:#fff}.btn-teal:hover{background:#08635d}
+.btn-lg{padding:16px 22px;font-size:17px;border-radius:12px}
+.btn:focus-visible{outline:3px solid #F2B705;outline-offset:2px}
+.warn-box{display:flex;gap:14px;align-items:flex-start;background:#FFF3CD;border:2px solid #E0A800;border-left-width:8px;border-radius:12px;padding:14px 16px;margin:0 0 20px;color:#4A3500}
+.warn-box b{font-size:16px;color:#3D2C00}.warn-box p{margin:4px 0 0;color:#4A3500;font-size:14.5px}
+.warn-ico{flex:0 0 32px;height:32px;border-radius:50%;background:#B45309;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.warn-text{color:#9A3412 !important}
+.hint{color:#4B5A6E}
+/* Perubahan 2: penjelasan istilah teknis */
+.istilah{position:relative;border-bottom:1.5px dotted currentColor;cursor:help;white-space:nowrap}
+.istilah:focus{outline:none;background:rgba(32,187,176,.18);border-radius:3px}
+.istilah-tip{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:260px;white-space:normal;background:var(--navy);color:#fff;
+  font-size:13px;font-weight:500;line-height:1.45;padding:10px 12px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);text-transform:none;letter-spacing:0}
+.istilah:hover .istilah-tip,.istilah:focus .istilah-tip{display:block}
+.kamus h3{margin:0 0 10px}.kamus dl{display:grid;grid-template-columns:90px 1fr;gap:8px 14px;margin:0}
+.kamus dt{font-weight:700;color:var(--navy)}.kamus dd{margin:0;color:var(--muted);font-size:14.5px}
+/* Perubahan 3: cara pembayaran */
+.pay-methods{display:flex;gap:8px;flex-wrap:wrap}
+.pay-chip{background:#EAF1FB;color:#1d4b85;border:1px solid #C7D9F2;border-radius:999px;padding:5px 12px;font-weight:600;font-size:13.5px}
+.pay-dest{margin-top:14px;background:#F4F7FB;border:1px dashed #b9c7d8;border-radius:10px;padding:12px 14px}
+.pay-dest b{display:block;color:var(--navy);margin-bottom:2px}
+@media (max-width:800px){.kamus dl{grid-template-columns:1fr}.istilah-tip{width:220px}}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_istilah.html" import istilah %}
 {% block title %}Paket Layanan{% endblock %}
 {% block content %}
 <section>
@@ -7,7 +8,7 @@
     <div class="grid-3">
       <div class="card price-card">
         <span class="badge ok">Untuk mencoba</span><h3>Coba Gratis</h3><div class="price">Gratis</div>
-        <ul><li>5 citra</li><li>Berlaku 7 hari</li><li>Tanda tangan hibrida ECDSA + ML-DSA</li><li>Cek keaslian & QR code</li></ul>
+        <ul><li>5 citra</li><li>Berlaku 7 hari</li><li>Tanda tangan {{ istilah('Hibrida','hibrida') }}: {{ istilah('ECDSA') }} + {{ istilah('ML-DSA') }}</li><li>Cek keaslian & QR code</li></ul>
         {% if user %}<span class="btn btn-outline btn-block" style="cursor:default">Otomatis saat daftar</span>
         {% else %}<a class="btn btn-outline btn-block" href="{{ url_for('register') }}">Daftar Gratis</a>{% endif %}
       </div>
@@ -32,6 +33,21 @@
         <span class="badge info">Rumah Sakit</span><h3>Rumah Sakit</h3><div class="price">Rp750.000<small style="font-size:14px;color:var(--muted)">/bulan</small></div>
         <ul><li>Maksimal 2.000 citra/bulan</li><li>10 akun pengguna</li><li>Tanda tangan massal & API SIMRS (segera)</li><li>Pendampingan pemasangan</li></ul>
         <a class="btn btn-outline btn-block" href="{{ beli_url('rumah_sakit', user.email if user else '') }}" target="_blank" rel="noopener">Hubungi Kami</a>
+      </div>
+    </div>
+
+    <div class="card pay-card" id="cara-bayar" style="margin-top:22px">
+      <span class="badge warn">Paket Starter · Rp25.000</span>
+      <h3 style="margin:8px 0 4px">Cara pembayaran</h3>
+      <p class="hint" style="margin:0 0 12px">Pembayaran dicek manual oleh tim, jadi mohon simpan bukti bayarnya.</p>
+      <div class="pay-methods">{% for m in METODE_BAYAR %}<span class="pay-chip">{{ m }}</span>{% endfor %}</div>
+      {% if INFO_BAYAR %}<div class="pay-dest"><b>Tujuan pembayaran</b><div>{{ INFO_BAYAR }}</div></div>
+      {% else %}<div class="pay-dest"><b>Tujuan pembayaran</b><div>Nomor/QRIS tujuan dikirim tim lewat WhatsApp setelah Anda menekan <b>Beli Paket</b>.</div></div>{% endif %}
+      <div class="steps" style="margin-top:14px">
+        <div class="step"><div class="step-no">1</div><div><b>Klik Beli Paket</b><p>Chat WhatsApp ke tim terbuka dengan pesan pemesanan yang sudah terisi. Tinggal kirim.</p></div></div>
+        <div class="step"><div class="step-no">2</div><div><b>Bayar sesuai nominal</b><p>Transfer <b>Rp25.000</b> ke tujuan pembayaran di atas, lewat salah satu metode yang tersedia.</p></div></div>
+        <div class="step"><div class="step-no">3</div><div><b>Kirim bukti pembayaran lewat WhatsApp</b><p>Kirim tangkapan layar/foto bukti bayar beserta email akun Anda. Paket aktif setelah tim mengecek (biasanya dalam hitungan jam pada jam kerja).</p>
+          <a class="btn btn-teal btn-sm" href="{{ bukti_url('starter', user.email if user else '') }}" target="_blank" rel="noopener">Kirim Bukti Bayar via WhatsApp</a></div></div>
       </div>
     </div>
 

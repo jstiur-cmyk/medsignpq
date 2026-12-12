@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_istilah.html" import istilah, kamus %}
 {% block title %}Hasil Cek Keaslian{% endblock %}
 {% block content %}
 <div class="container" style="max-width:860px">
@@ -42,10 +43,11 @@
 
   {% if result %}
   <div class="checks">
-    <div class="check-item"><b>Keutuhan piksel</b>{% if result.hash_ok %}<span class="badge ok">Cocok</span>{% else %}<span class="badge bad">Berubah</span>{% endif %}</div>
-    <div class="check-item"><b>Tanda tangan ECDSA</b>{% if result.ecdsa_ok %}<span class="badge ok">Valid</span>{% else %}<span class="badge bad">Tidak valid</span>{% endif %}</div>
-    <div class="check-item"><b>Tanda tangan ML-DSA</b>{% if result.mldsa_ok %}<span class="badge ok">Valid</span>{% else %}<span class="badge bad">Tidak valid</span>{% endif %}</div>
+    <div class="check-item"><b>Keutuhan piksel ({{ istilah("Hash") }})</b>{% if result.hash_ok %}<span class="badge ok">Cocok</span>{% else %}<span class="badge bad">Berubah</span>{% endif %}</div>
+    <div class="check-item"><b>Tanda tangan {{ istilah("ECDSA") }}</b>{% if result.ecdsa_ok %}<span class="badge ok">Valid</span>{% else %}<span class="badge bad">Tidak valid</span>{% endif %}</div>
+    <div class="check-item"><b>Tanda tangan {{ istilah("ML-DSA") }}</b>{% if result.mldsa_ok %}<span class="badge ok">Valid</span>{% else %}<span class="badge bad">Tidak valid</span>{% endif %}</div>
   </div>
+  <div style="margin-top:16px">{{ kamus() }}</div>
   {% endif %}
 
   {% if payload %}

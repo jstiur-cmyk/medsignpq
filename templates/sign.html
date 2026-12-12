@@ -1,10 +1,20 @@
 {% extends "base.html" %}
+{% from "_istilah.html" import istilah, kamus %}
 {% block title %}Tandatangani Citra{% endblock %}
 {% block content %}
 <div class="auth-wrap container" style="max-width:640px">
   <form class="form-card" method="post" enctype="multipart/form-data">
     <h1>Tandatangani Citra Rontgen</h1>
     <p class="sub">Sisa kuota: <b>{{ remaining }}</b> dari {{ plan.kuota }} citra (paket {{ plan.nama }}).</p>
+
+    <div class="warn-box" role="alert">
+      <div class="warn-ico">!</div>
+      <div>
+        <b>PENTING: kirim hasilnya sebagai DOKUMEN, bukan Foto</b>
+        <p>Di WhatsApp pilih <b>Lampirkan → Dokumen</b>. Jika dikirim sebagai foto, tanda tangan di dalam file akan hilang dan citra tidak bisa dicek keasliannya.</p>
+      </div>
+    </div>
+
     <label class="dropzone">
       <input type="file" name="image" accept=".png,.jpg,.jpeg" required>
       <div class="big">🩻</div>
@@ -15,7 +25,9 @@
     <label for="description">Keterangan (opsional)</label>
     <input type="text" id="description" name="description" maxlength="120" placeholder="Contoh: Thorax PA, rujukan ke RSUD">
     <div class="hint">Jangan menuliskan nama atau identitas pasien.</div>
-    <button class="btn btn-primary btn-block" style="margin-top:22px" type="submit">Tandatangani dengan ECDSA + ML-DSA</button>
+    <button class="btn btn-teal btn-lg btn-block" style="margin-top:22px" type="submit">Tandatangani Citra Sekarang</button>
+    <div class="hint" style="text-align:center">Memakai tanda tangan {{ istilah('Hibrida', 'hibrida') }}: {{ istilah('ECDSA') }} + {{ istilah('ML-DSA') }}.</div>
   </form>
+  <div style="margin-top:16px">{{ kamus() }}</div>
 </div>
 {% endblock %}

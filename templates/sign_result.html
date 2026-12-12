@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_istilah.html" import istilah, kamus %}
 {% block title %}Citra Ditandatangani{% endblock %}
 {% block content %}
 <div class="container" style="max-width:860px">
@@ -19,7 +20,7 @@
       </div>
       <div class="step">
         <div class="step-no">2</div>
-        <div><b>Kirim sebagai Dokumen, bukan Foto</b>
+        <div><b class="warn-text">Kirim sebagai DOKUMEN, bukan Foto</b>
           <p>Di WhatsApp pilih <b>Lampirkan → Dokumen</b>. Kalau dikirim sebagai foto, WhatsApp mengompres citra sehingga tanda tangannya hilang. Email dan flashdisk aman.</p></div>
       </div>
       <div class="step">
@@ -41,11 +42,12 @@
   <div class="card detail">
     <dl>
       <dt>Ditandatangani oleh</dt><dd>{{ user.org_name }}</dd>
-      <dt>Algoritma</dt><dd>ECDSA P-256 + ML-DSA-65 (hibrida)</dd>
-      <dt>Hash citra (SHA3-256)</dt><dd class="mono">{{ row.image_hash }}</dd>
+      <dt>Algoritma</dt><dd>{{ istilah('ECDSA') }} P-256 + {{ istilah('ML-DSA') }}-65 ({{ istilah('Hibrida', 'hibrida') }})</dd>
+      <dt>{{ istilah('Hash') }} citra ({{ istilah('SHA3-256') }})</dt><dd class="mono">{{ row.image_hash }}</dd>
       <dt>Keterangan</dt><dd>{{ row.description or '-' }}</dd>
     </dl>
   </div>
+  <div style="margin-top:18px">{{ kamus() }}</div>
   <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
     <a class="btn btn-outline" href="{{ url_for('sign') }}">Tandatangani Citra Lain</a>
     <a class="btn btn-outline" href="{{ url_for('dashboard') }}">Ke Dashboard</a>

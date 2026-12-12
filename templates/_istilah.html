@@ -1,0 +1,22 @@
+{# Penjelasan istilah teknis dengan bahasa awam (Perubahan 2, Week 13) #}
+{% set ISTILAH = {
+  'Hash': 'Sidik jari digital citra: deretan kode unik. Kalau satu titik (piksel) saja diubah, kodenya ikut berubah.',
+  'SHA3-256': 'Nama cara membuat sidik jari digital (hash) citra. Hasilnya selalu 64 karakter.',
+  'ECDSA': 'Tanda tangan digital jenis klasik yang sudah lazim dipakai, misalnya di transaksi online.',
+  'ML-DSA': 'Tanda tangan digital generasi baru yang dirancang tetap aman walau komputer kuantum sudah ada.',
+  'Hibrida': 'Memakai dua tanda tangan sekaligus (ECDSA dan ML-DSA). Citra dinyatakan ASLI hanya jika keduanya cocok.'
+} %}
+{% macro istilah(kunci, label=None) -%}
+<span class="istilah" tabindex="0" role="note" aria-label="{{ ISTILAH[kunci] }}">{{ label or kunci }}<span class="istilah-tip">{{ ISTILAH[kunci] }}</span></span>
+{%- endmacro %}
+{% macro kamus() -%}
+<div class="card kamus">
+  <h3>Apa artinya istilah di halaman ini?</h3>
+  <dl>
+    <dt>Hash</dt><dd>{{ ISTILAH['Hash'] }}</dd>
+    <dt>ECDSA</dt><dd>{{ ISTILAH['ECDSA'] }}</dd>
+    <dt>ML-DSA</dt><dd>{{ ISTILAH['ML-DSA'] }}</dd>
+    <dt>Hibrida</dt><dd>{{ ISTILAH['Hibrida'] }}</dd>
+  </dl>
+</div>
+{%- endmacro %}

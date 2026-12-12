@@ -1,3 +1,6 @@
 instance/
+venv/
 __pycache__/
 *.pyc
+*.key
+.env
