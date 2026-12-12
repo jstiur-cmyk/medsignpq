@@ -39,18 +39,17 @@
     <div class="card pay-card" id="cara-bayar" style="margin-top:22px">
       <span class="badge warn">Paket Starter · Rp25.000</span>
       <h3 style="margin:8px 0 4px">Cara pembayaran</h3>
-      <p class="hint" style="margin:0 0 12px">Pembayaran lewat tautan pembayaran resmi (Midtrans). Tautan berlaku 24 jam sejak dibuat.</p>
+      <p class="hint" style="margin:0 0 12px">Pembayaran memakai <b>QRIS</b>. Kode QRIS dikirim tim lewat WhatsApp setelah Anda menekan Beli Paket, lalu pembayaran dicek manual oleh tim.</p>
       <div class="pay-methods">
-        <span class="pay-chip">QRIS (GoPay, ShopeePay)</span>
-        <span class="pay-chip">Virtual Account (BCA, Mandiri, BNI, BRI, Permata)</span>
-        <span class="pay-chip">Kartu kredit/debit</span>
+        <span class="pay-chip">QRIS</span>
+        <span class="pay-chip">Bisa dibayar lewat e-wallet atau m-banking apa pun</span>
       </div>
-      <div class="pay-dest"><b>Tautan pembayaran</b><div>Dikirim tim lewat WhatsApp setelah Anda menekan <b>Beli Paket</b>. Order ID dan nominal tertera di halaman pembayaran.</div></div>
       <div class="steps" style="margin-top:14px">
-        <div class="step"><div class="step-no">1</div><div><b>Klik Beli Paket</b><p>Chat WhatsApp ke tim terbuka dengan pesan pemesanan yang sudah terisi. Tinggal kirim.</p></div></div>
-        <div class="step"><div class="step-no">2</div><div><b>Buka tautan pembayaran &amp; pilih metode</b><p>Bayar <b>Rp25.000</b> sebelum tautan kedaluwarsa (24 jam), lewat salah satu metode di atas.</p></div></div>
-        <div class="step"><div class="step-no">3</div><div><b>Kirim bukti pembayaran lewat WhatsApp</b><p>Kirim tangkapan layar bukti bayar beserta email akun Anda. Paket aktif setelah tim mengecek.</p>
+        <div class="step"><div class="step-no">1</div><div><b>Klik Beli Paket</b><p>Chat WhatsApp ke tim terbuka dengan pesan pemesanan yang sudah terisi. Kirim pesannya.</p></div></div>
+        <div class="step"><div class="step-no">2</div><div><b>Scan QRIS &amp; bayar</b><p>Tim membalas dengan gambar QRIS. Scan lewat aplikasi pembayaran Anda, lalu bayar <b>Rp25.000</b>.</p></div></div>
+        <div class="step"><div class="step-no">3</div><div><b>Kirim bukti pembayaran lewat WhatsApp</b><p>Kirim tangkapan layar bukti bayar beserta email akun Anda ke chat yang sama.</p>
           <a class="btn btn-teal btn-sm" href="{{ bukti_url('starter', user.email if user else '') }}" target="_blank" rel="noopener">Kirim Bukti Bayar via WhatsApp</a></div></div>
+        <div class="step"><div class="step-no">4</div><div><b>Paket diaktifkan</b><p>Tim mengecek bukti bayar, lalu mengaktifkan paket di akun Anda dan mengirim konfirmasi lewat WhatsApp.</p></div></div>
       </div>
     </div>
 
